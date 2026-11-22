@@ -27,7 +27,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const runner = new TaskRunner(registry);
   const statusBar = new StatusBarManager();
   const tracker = new ActiveFileTracker();
-  const initialTreeMode = context.workspaceState.get<TreeScopeMode>(TREE_SCOPE_KEY, 'all');
+  const initialTreeMode = context.workspaceState.get<TreeScopeMode>(TREE_SCOPE_KEY, 'active');
   const tree = new TasksTreeProvider(initialTreeMode);
   const treeView = vscode.window.createTreeView<TaskTreeNode>(VIEW_ID, {
     treeDataProvider: tree,
@@ -43,7 +43,13 @@ export function activate(context: vscode.ExtensionContext): void {
     const treeScope = getScope(registry.projects, tracker.uri, 'activeFile');
     tree.update({ allProjects: registry.projects, scope: treeScope, runningIds });
     treeView.description =
-      tree.scopeMode === 'active' ? (treeScope.activeProject ? treeScope.activeProject.project.name : 'all projects') : undefined;
+      tree.scopeMode === 'active'
+        ? treeScope.activeProject
+          ? treeScope.activeProject.project.name
+          : treeScope.projects.length
+            ? 'workspace root'
+            : 'no project'
+        : undefined;
     treeView.badge = runningIds.size > 0 ? { value: runningIds.size, tooltip: `${runningIds.size} task(s) running` } : undefined;
   };
 

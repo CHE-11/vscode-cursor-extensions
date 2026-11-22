@@ -21,9 +21,9 @@ Inside a project's tasks, `${workspaceFolder}` resolves to that project's folder
 | --- | --- |
 | Inside `endpointer/` | Only `endpointer` tasks |
 | Inside `uri-quick-linker/` | Only `uri-quick-linker` tasks |
-| At the repo root, or no file open | Tasks from every project |
+| At the repo root, or no file open | Only a root `.vscode/tasks.json`, if one exists; otherwise nothing |
 
-Focusing a terminal, output panel or webview keeps the last file's scope. Set `"taskManager.scopeMode": "all"` to always show every task.
+Nested project tasks stay hidden until a file inside that project is open. Focusing a terminal, output panel or webview keeps the last file's scope. Set `"taskManager.scopeMode": "all"` to always show every task.
 
 The first Task Manager item (`$(folder-opened) endpointer` or `$(folder-library) All`) shows the current scope. Click it to open the Task Manager panel.
 
@@ -31,12 +31,12 @@ When tasks from more than one project are visible, each group starts with a dimm
 
 ### Task Manager panel
 
-The **Task Manager** icon in the Activity Bar opens a tree of every project and its tasks:
+The **Task Manager** icon in the Activity Bar opens a tree scoped to the active file's project (same rules as the status bar):
 
 - **Run**, **Stop** and **Restart** buttons on each task
 - **Open tasks.json** on each project; right-click a task to jump to its definition
 - A spinning icon and a badge count for running tasks
-- A title bar toggle that switches between all projects and only the active file's project
+- A title bar toggle that switches between the active scope and every project
 
 ### Startup
 
@@ -117,7 +117,7 @@ Put these under `options.statusbar` in any `tasks.json`:
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `taskManager.scopeMode` | `activeFile` | `activeFile` scopes the status bar to the active file's project; `all` always shows everything. |
+| `taskManager.scopeMode` | `activeFile` | `activeFile` scopes the status bar to the active file's project (root `tasks.json` only at the workspace root); `all` always shows everything. |
 | `taskManager.exclude` | `**/{node_modules,out,dist,builds,.git}/**` | Folders skipped when searching for tasks.json files. |
 | `taskManager.statusbar.limit` | `null` | Maximum number of buttons; the rest move into the `...` picker. |
 | `taskManager.statusbar.select.label` | `...` | Label of the overflow picker button. |

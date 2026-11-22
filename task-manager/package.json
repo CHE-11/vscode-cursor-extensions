@@ -2,7 +2,7 @@
   "name": "ce-task-manager",
   "displayName": "CE | Task Manager",
   "description": "Folder-aware VS Code / Cursor tasks in the status bar and a dedicated sidebar panel.",
-  "version": "1.0.34",
+  "version": "1.0.35",
   "license": "MIT",
   "publisher": "che-11",
   "repository": {
@@ -74,7 +74,7 @@
             "all"
           ],
           "enumDescriptions": [
-            "Show tasks for the project that contains the active file (all tasks when outside every project)",
+            "Show tasks for the project that contains the active file. At the workspace root, only a root tasks.json is shown (nested projects stay hidden until a file inside them is open).",
             "Always show every task"
           ],
           "default": "activeFile",

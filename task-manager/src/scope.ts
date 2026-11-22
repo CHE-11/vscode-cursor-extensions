@@ -27,14 +27,24 @@ export interface TaskScope {
   isAll: boolean;
 }
 
+function rootProjects(projects: readonly ProjectTasks[]): ProjectTasks[] {
+  return projects.filter((entry) => !entry.project.relativePath);
+}
+
 /**
- * Picks the projects to show for the active file. Inside a nested project only that project's
- * tasks are shown; at a workspace root (or with no file open) every project is shown.
+ * Picks the projects to show for the active file.
+ * Inside a nested project only that project's tasks are shown.
+ * At a workspace root (or with no file open) only a root `.vscode/tasks.json` is shown —
+ * nested projects stay hidden until a file inside them is open.
  */
 export function getScope(projects: readonly ProjectTasks[], activeUri: vscode.Uri | undefined, mode: ScopeMode): TaskScope {
-  const all: TaskScope = { projects: [...projects], isAll: true };
-  if (mode === 'all' || !activeUri || activeUri.scheme !== 'file') {
-    return all;
+  if (mode === 'all') {
+    return { projects: [...projects], isAll: true };
+  }
+
+  if (!activeUri || activeUri.scheme !== 'file') {
+    const roots = rootProjects(projects);
+    return { projects: roots, activeProject: roots.length === 1 ? roots[0] : undefined, isAll: true };
   }
 
   let closest: ProjectTasks | undefined;
@@ -47,20 +57,24 @@ export function getScope(projects: readonly ProjectTasks[], activeUri: vscode.Ur
     }
   }
 
-  if (closest && closest.project.relativePath) {
+  if (closest?.project.relativePath) {
     return { projects: [closest], activeProject: closest, isAll: false };
   }
 
-  // The file is at a workspace folder root (outside every nested project): show that folder's
-  // projects, or everything when the file is not inside any workspace folder.
-  const workspaceFolder = vscode.workspace.getWorkspaceFolder(activeUri);
-  if (workspaceFolder && (vscode.workspace.workspaceFolders?.length ?? 0) > 1) {
-    const inFolder = projects.filter((entry) => entry.project.workspaceFolder.index === workspaceFolder.index);
-    if (inFolder.length > 0) {
-      return { projects: inFolder, isAll: true };
-    }
+  // At a workspace folder root: only that folder's own tasks.json, never nested ones.
+  if (closest && !closest.project.relativePath) {
+    return { projects: [closest], activeProject: closest, isAll: true };
   }
-  return all;
+
+  const workspaceFolder = vscode.workspace.getWorkspaceFolder(activeUri);
+  if (workspaceFolder) {
+    const inFolder = projects.filter((entry) => entry.project.workspaceFolder.index === workspaceFolder.index);
+    const roots = rootProjects(inFolder);
+    return { projects: roots, activeProject: roots.length === 1 ? roots[0] : undefined, isAll: true };
+  }
+
+  const roots = rootProjects(projects);
+  return { projects: roots, activeProject: roots.length === 1 ? roots[0] : undefined, isAll: true };
 }
 
 function getTabUri(tab: vscode.Tab | undefined): vscode.Uri | undefined {

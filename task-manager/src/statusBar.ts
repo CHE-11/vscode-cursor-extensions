@@ -289,9 +289,13 @@ export class StatusBarManager implements vscode.Disposable {
     }
     if (scope.activeProject) {
       const project = scope.activeProject.project;
+      const location = project.relativePath || 'workspace root';
       this.scopeItem.text = `$(folder-opened) ${project.name}`;
-      this.scopeItem.tooltip = `Showing tasks from ${project.relativePath}/.vscode/tasks.json. Click to open the Task Manager panel.`;
-    } 
+      this.scopeItem.tooltip = `Showing tasks from ${location}/.vscode/tasks.json. Click to open the Task Manager panel.`;
+    } else {
+      this.scopeItem.text = '$(folder-library) All';
+      this.scopeItem.tooltip = 'Showing tasks from every project. Click to open the Task Manager panel.';
+    }
     this.scopeItem.show();
   }
 
