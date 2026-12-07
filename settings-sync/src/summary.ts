@@ -34,6 +34,7 @@ export function showSummary(options: {
   failed: string[];
   notes?: string[];
   elapsedMs: number;
+  startedAt: number;
 }): void {
   const action = options.upload ? 'Upload' : 'Download';
   channel ??= vscode.window.createOutputChannel('Settings Sync');
@@ -79,6 +80,8 @@ export function showSummary(options: {
   }
   channel.appendLine('--------------------');
   channel.appendLine('Done.');
+  channel.appendLine(`Sync start: ${new Date(options.startedAt).toLocaleString()}`);
+  channel.appendLine(`Sync end: ${new Date(options.startedAt + options.elapsedMs).toLocaleString()}`);
   channel.appendLine(`Sync time: ${formatSyncTime(options.elapsedMs)}`);
 }
 

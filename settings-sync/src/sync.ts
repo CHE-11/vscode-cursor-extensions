@@ -27,7 +27,6 @@ import {
   gistNameToUserPath,
   isPlausibleToken,
   parseGistId,
-  workspaceFileTarget,
 } from './safe';
 import { clearSettings, localSettingsPath, proxyUrl, readLocal, readSettings, updateSettings, writeLocal, type SyncSettings } from './settings';
 import { CHAT_BUDGET_BYTES, CHAT_FILE_BYTES, CHAT_VALUE_BYTES, exportChats, importChats, isChatChunkName } from './chats';
@@ -43,6 +42,7 @@ interface RunOptions {
   quietIfBusy?: boolean;
   quietIfCurrent?: boolean;
   replaceGist?: boolean;
+  force?: boolean;
   activity?: SyncActivity;
 }
 
@@ -104,7 +104,7 @@ export async function upload(app: App, options: RunOptions = {}): Promise<void> 
         failed: [],
         hasToken: true,
         notes,
-        elapsedMs,
+        elapsedMs, startedAt: started,
       });
       void vscode.window.showInformationMessage(`Settings Sync created Gist ${gistId}.`);
       return;
@@ -117,12 +117,13 @@ export async function upload(app: App, options: RunOptions = {}): Promise<void> 
     }
     isPublic = existing.public;
     const replaceGist = options.replaceGist === true;
-    if (!replaceGist && !hasChanges(existing, files, preserveChats) && !settings.forceUpload) {
+    const force = options.force === true || settings.forceUpload;
+    if (!replaceGist && !hasChanges(existing, files, preserveChats) && !force) {
       if (notes.length > 0) void vscode.window.showWarningMessage(`Settings Sync: ${notes[0]}`);
       else void vscode.window.setStatusBarMessage('Settings Sync: the Gist already matches these files.', 5000);
       return;
     }
-    if (!replaceGist && !settings.forceUpload && !(await confirmUpload(existing, local, 'Gist'))) return;
+    if (!replaceGist && !force && !(await confirmUpload(existing, local, 'Gist'))) return;
 
     void vscode.window.setStatusBarMessage(replaceGist ? 'Settings Sync: clearing the Gist and uploading.' : 'Settings Sync: uploading.', 3000);
     await client.updateGist(gistId, replaceGist ? replacePayload(existing, files) : updatePayload(existing, files, preserveChats));
@@ -139,7 +140,7 @@ export async function upload(app: App, options: RunOptions = {}): Promise<void> 
       failed: [],
       hasToken: true,
       notes,
-      elapsedMs,
+      elapsedMs, startedAt: started,
     });
   });
 }
@@ -198,7 +199,7 @@ async function uploadFolder(app: App, settings: SyncSettings, options: RunOption
       failed: [],
       hasToken: false,
       notes,
-      elapsedMs,
+      elapsedMs, startedAt: started,
     });
     return;
   }
@@ -213,12 +214,13 @@ async function uploadFolder(app: App, settings: SyncSettings, options: RunOption
     }
     throw error;
   }
-  if (!hasChanges(existing, files, preserveChats) && !settings.forceUpload) {
+  const force = options.force === true || settings.forceUpload;
+  if (!hasChanges(existing, files, preserveChats) && !force) {
     if (notes.length > 0) void vscode.window.showWarningMessage(`Settings Sync: ${notes[0]}`);
     else void vscode.window.setStatusBarMessage('Settings Sync: the folder already matches these files.', 5000);
     return;
   }
-  if (!settings.forceUpload && !(await confirmUpload(existing, local, 'sync folder'))) return;
+  if (!force && !(await confirmUpload(existing, local, 'sync folder'))) return;
 
   void vscode.window.setStatusBarMessage('Settings Sync: uploading.', 3000);
   await writeBundle(settings.folder, folderPayload(existing, files, preserveChats));
@@ -235,7 +237,7 @@ async function uploadFolder(app: App, settings: SyncSettings, options: RunOption
     failed: [],
     hasToken: false,
     notes,
-    elapsedMs,
+    elapsedMs, startedAt: started,
   });
 }
 
@@ -274,7 +276,7 @@ async function applyDownload(
   started: number
 ): Promise<void> {
   const cloud = existing.files[FILES.cloud]?.content;
-  if (cloud && alreadyDownloaded(local, cloud, settings.forceDownload)) {
+  if (cloud && alreadyDownloaded(local, cloud, options.force === true || settings.forceDownload)) {
     if (!options.quietIfCurrent) {
       void vscode.window.setStatusBarMessage('Settings Sync: you already have this version.', 5000);
     }
@@ -335,7 +337,7 @@ async function applyDownload(
     failed,
     hasToken,
     notes,
-    elapsedMs,
+    elapsedMs, startedAt: started,
   });
   const reloadForExtensions = installed.length > 0 || removed.length > 0;
   if (chatsApplied > 0 || reloadForExtensions) {
@@ -416,6 +418,8 @@ export async function runOption(app: App, id: SyncAction['id']): Promise<void> {
   if (id === 'upload') return upload(app);
   if (id === 'download') return download(app, { extensions: true });
   if (id === 'clearAndUpload') return clearAndUpload(app);
+  if (id === 'forceUpload') return upload(app, { force: true });
+  if (id === 'forceDownload') return download(app, { extensions: true, force: true });
   if (id === 'viewLogs') return viewSyncLogs();
   const action = optionActions.find((item) => item.id === id);
   if (!action) return;
@@ -434,8 +438,6 @@ export async function runOption(app: App, id: SyncAction['id']): Promise<void> {
   }
   if (id === 'downloadPublic') return downloadPublic(app);
   if (id === 'sharePublic') return sharePublic(app);
-  if (id === 'addCustomFile') return addCustomFile(app);
-  if (id === 'importCustomFile') return importCustomFile(app);
   if (id === 'chatCount') return promptCap(app, 'chatCount', 'Chat Cap', 'Newest chats to include.', CHAT_COUNT_RANGE);
   if (id === 'messageCount') return promptCap(app, 'messageCount', 'Per Chat Message Cap', 'Latest messages to keep from each chat.', MESSAGE_COUNT_RANGE);
   if (id === 'how') return how();
@@ -854,82 +856,6 @@ async function sharePublic(app: App): Promise<void> {
   if (answer !== 'Upload') return;
   await updateSettings({ gist: '', downloadPublicGist: false, location: 'gist' });
   await upload(app, { publicGist: true });
-}
-
-async function addCustomFile(app: App): Promise<void> {
-  const location = readSettings().location;
-  const entered = await vscode.window.showInputBox({
-    title: 'Custom file',
-    prompt: location === 'folder'
-      ? 'Absolute path of a file to include in the sync folder.'
-      : 'Absolute path of a file to include in the Gist.',
-    ignoreFocusOut: true,
-  });
-  if (!entered) return;
-  const target = customFileTarget(entered);
-  if (!target || !(await fileExists(target))) {
-    void vscode.window.showErrorMessage('That file does not exist.');
-    return;
-  }
-  const name = basename(target);
-  const local = await loadLocal(app);
-  local.customFiles[name] = target;
-  await writeLocal(app.userFolder, local);
-  void vscode.window.showInformationMessage(`Settings Sync will include ${name}.`);
-}
-
-async function importCustomFile(app: App): Promise<void> {
-  const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  if (!folder) {
-    void vscode.window.showInformationMessage('Open a folder before importing a custom file.');
-    return;
-  }
-  const settings = readSettings();
-  let gist: RemoteGist;
-  if (settings.location === 'folder') {
-    if (!folderIsSafe(app.userFolder, settings.folder)) {
-      void vscode.window.showInformationMessage('Choose a sync folder first.');
-      return;
-    }
-    try {
-      gist = await readBundle(settings.folder);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not read the sync folder.';
-      void vscode.window.showErrorMessage(message);
-      return;
-    }
-  } else {
-    const gistId = parseGistId(settings.gist);
-    if (!gistId) {
-      void vscode.window.showInformationMessage('Set a Gist id first.');
-      return;
-    }
-    const token = (await savedToken(app)) || '';
-    if (!token && !settings.downloadPublicGist) {
-      void vscode.window.showInformationMessage('Set a GitHub token first.');
-      return;
-    }
-    try {
-      const client = await createClient(token, settings.githubEnterpriseUrl, proxyUrl());
-      gist = await client.getGist(gistId);
-    } catch (error) {
-      void vscode.window.showErrorMessage(githubErrorMessage(error, token));
-      return;
-    }
-  }
-  const files = Object.entries(gist.files).flatMap(([gistName, file]) => {
-    if (!gistName.startsWith(CUSTOM_PREFIX)) return [];
-    return [{ label: gistName.slice(CUSTOM_PREFIX.length), content: file.content }];
-  });
-  const picked = await vscode.window.showQuickPick(files, { title: 'Import custom file', ignoreFocusOut: true });
-  if (!picked) return;
-  const target = workspaceFileTarget(folder, picked.label);
-  if (!target) {
-    void vscode.window.showErrorMessage('That file name is not safe to write.');
-    return;
-  }
-  await writeExact(target, picked.content);
-  void vscode.window.showInformationMessage(`Wrote ${target}.`);
 }
 
 async function promptCap(

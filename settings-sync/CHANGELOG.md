@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Force Upload and Force Download sit under Sync in the sidebar and run once without the "already matches" check. The Force Upload, Force Download, and Quiet Summary toggles left Setup, and so did Add Custom File and Import Custom File into Workspace. The settings themselves still work.
+- In folder mode the clear row is named Clear Folder.
+- The sync log lists the date and time the sync started and ended, above the sync time.
 - Chat history sync stores the conversation blobs a history row needs, so opening a synced chat no longer reports that the data is missing. A chat whose blobs are already missing is left out of the upload.
 - Sync Location is Gist or Local Folder, and the sidebar lists only the actions for the one that is selected. Local Folder has Select Local Folder, with the folder path beside it, and the chat sync options. A Gist always includes Cursor chats and has no chat options.
 - The Upload or Download row spins while that sync is running. A lock left by a closed window no longer blocks the next upload.

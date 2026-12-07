@@ -90,7 +90,7 @@ export class SettingsSyncView implements vscode.TreeDataProvider<SyncNode> {
   private actionItem(action: SyncAction, settings: SyncSettings, detail: SideText): SyncNode {
     const item = new SyncNode(action.label, undefined, vscode.TreeItemCollapsibleState.None, action);
     if (action.id === 'clearAndUpload' && settings.location === 'folder') {
-      item.label = 'Clear Folder and Reupload';
+      item.label = 'Clear Folder';
     }
     if (action.toggle) {
       const enabled = settings[action.toggle] === true;

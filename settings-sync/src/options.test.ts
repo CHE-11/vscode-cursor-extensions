@@ -11,13 +11,8 @@ const optionLabels = [
   'Open Settings',
   'Download Public Gist',
   'Upload to a New Public Gist',
-  'Add Custom File',
-  'Import Custom File into Workspace',
   'Toggle Auto Upload',
   'Toggle Auto Download',
-  'Toggle Force Upload',
-  'Toggle Force Download',
-  'Toggle Quiet Summary',
   'Toggle Chat Sync',
   'Chat Cap',
   'Per Chat Message Cap',
@@ -28,13 +23,8 @@ const folderLabels = [
   'Select Local Folder',
   'Edit Local Settings',
   'Open Settings',
-  'Add Custom File',
-  'Import Custom File into Workspace',
   'Toggle Auto Upload',
   'Toggle Auto Download',
-  'Toggle Force Upload',
-  'Toggle Force Download',
-  'Toggle Quiet Summary',
   'Toggle Chat Sync',
   'Chat Cap',
   'Per Chat Message Cap',
@@ -48,13 +38,8 @@ const gistLabels = [
   'Open Settings',
   'Download Public Gist',
   'Upload to a New Public Gist',
-  'Add Custom File',
-  'Import Custom File into Workspace',
   'Toggle Auto Upload',
   'Toggle Auto Download',
-  'Toggle Force Upload',
-  'Toggle Force Download',
-  'Toggle Quiet Summary',
 ];
 
 test('the options menu lists every setup action', () => {
@@ -70,6 +55,6 @@ test('each sync location shows its own setup actions', () => {
 });
 
 test('upload and download are sidebar actions and not options-menu duplicates', () => {
-  assert.deepEqual(syncActions.map((action) => action.id), ['upload', 'download', 'clearAndUpload', 'viewLogs']);
-  assert.equal(optionsMenu().some((action) => action.id === 'upload' || action.id === 'download' || action.id === 'viewLogs'), false);
+  assert.deepEqual(syncActions.map((action) => action.id), ['upload', 'download', 'clearAndUpload', 'forceUpload', 'forceDownload', 'viewLogs']);
+  assert.equal(optionsMenu().some((action) => syncActions.some((sync) => sync.id === action.id)), false);
 });

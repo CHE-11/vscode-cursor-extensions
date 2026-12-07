@@ -10,7 +10,7 @@ Maintained by che-11. The behavior comes from [settings-sync](https://github.com
 - Snippets
 - The list of installed extensions
 - Cursor agent chat history. A Gist always includes chats. A local folder includes them when chat sync is on
-- Extra files you add from Settings Sync: Options
+- Extra files listed under `customFiles` in `syncLocalSettings.json`
 
 `@sync os=`, `@sync host=`, `@sync env=`, and `@sync-ignore` pragmas still select or skip lines inside settings and keybindings. The local ignore lists live in `syncLocalSettings.json` in the User folder. `globalStorage` and `History` are ignored.
 
@@ -44,7 +44,7 @@ With auto download on, the editor also reads that file when it changes, after a 
 
 The **Settings Sync** icon on the activity bar opens the sync view.
 
-**Sync** uploads, downloads, or clears the active location and uploads the current settings. Upload and Download show the last time that action ran. **Clear Gist and Reupload** asks before it deletes the files in the Gist and uploads the current settings in their place. In folder mode the same command clears `settings-sync.json` and uploads the current settings. **View Sync Logs** opens the Settings Sync output channel when a summary from this session is still there. The last line is the time from the start of that sync until its write finished.
+**Sync** uploads, downloads, or clears the active location and uploads the current settings. Upload and Download show the last time that action ran. **Clear Gist and Reupload** asks before it deletes the files in the Gist and uploads the current settings in their place. In folder mode the row is **Clear Folder**, and it clears `settings-sync.json` and uploads the current settings. **Force Upload** uploads even when nothing changed, without asking about a newer copy. **Force Download** downloads even when this machine already has that version. **View Sync Logs** opens the Settings Sync output channel when a summary from this session is still there. The last line is the time from the start of that sync until its write finished.
 
 **Setup** follows the sync location, and **Settings Sync: Options** lists the same rows.
 
@@ -52,7 +52,7 @@ The **Settings Sync** icon on the activity bar opens the sync view.
 
 With Local Folder selected, those Gist rows are hidden. **Select Local Folder** shows the folder path when one is saved. Toggle Chat Sync, Chat Cap, and Per Chat Message Cap are shown only for a local folder.
 
-Both locations can edit local settings, open settings, add or import a custom file, and toggle auto upload, auto download, force upload, force download, and the quiet summary. How to Configure and Reset are there too.
+Both locations can edit local settings, open settings, and toggle auto upload and auto download. How to Configure and Reset are there too. The `settings-sync.forceUpload`, `settings-sync.forceDownload`, and `settings-sync.quietSync` settings still apply when set in Settings.
 
 ## Download
 
